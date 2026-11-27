@@ -1,0 +1,288 @@
+import { useEffect, useRef, useState } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
+import { Download, KeyRound, ShieldCheck, Sparkles, Trash2, Upload, User } from 'lucide-react';
+import { ParentGate } from '../components/ParentGate';
+import { ConfirmDialog } from '../components/ConfirmDialog';
+import { deleteAllLocalData, exportAllData, importAllData } from '../db/database';
+import {
+  getLearner,
+  getSettings,
+  listMathSessions,
+  saveLearner,
+  saveSettings,
+} from '../db/store';
+import { hashPin } from '../lib/pin';
+import type { AppSettings, ImoGrade, LearnerProfile } from '../types';
+import { ensureBootstrap } from '../db/defaults';
+
+export function ParentPage() {
+  const navigate = useNavigate();
+  const [unlocked, setUnlocked] = useState(false);
+  const [settings, setSettings] = useState<AppSettings | null>(null);
+  const [learner, setLearner] = useState<LearnerProfile | null>(null);
+  const [sessions, setSessions] = useState(0);
+  const [newPin, setNewPin] = useState('');
+  const [pinSaved, setPinSaved] = useState(false);
+  const [confirmDelete, setConfirmDelete] = useState(false);
+  const [importStatus, setImportStatus] = useState<{ kind: 'ok' | 'err'; text: string } | null>(
+    null,
+  );
+  const fileInputRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    void ensureBootstrap();
+    void getSettings().then(setSettings);
+    void getLearner().then((l) => setLearner(l ?? null));
+    void listMathSessions().then((all) =>
+      setSessions(all.filter((s) => s.completedAt).length),
+    );
+  }, []);
+
+  if (!settings || !learner) {
+    return <p className="muted">Loading…</p>;
+  }
+
+  if (!unlocked) {
+    return (
+      <ParentGate
+        pinHash={settings.parentPinHash}
+        onSuccess={() => setUnlocked(true)}
+        onCancel={() => navigate('/')}
+      />
+    );
+  }
+
+  const updatePin = async () => {
+    if (newPin.length < 4) return;
+    const parentPinHash = await hashPin(newPin);
+    const next = { ...settings, parentPinHash, pinConfigured: true };
+    setSettings(next);
+    await saveSettings(next);
+    setNewPin('');
+    setPinSaved(true);
+    setTimeout(() => setPinSaved(false), 2500);
+  };
+
+  const exportData = async () => {
+    const json = await exportAllData();
+    const blob = new Blob([json], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `little-learner-export-${new Date().toISOString().slice(0, 10)}.json`;
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+
+  const handleImportFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    try {
+      const text = await file.text();
+      await importAllData(text);
+      await ensureBootstrap();
+      setSettings(await getSettings());
+      setLearner((await getLearner()) ?? null);
+      const all = await listMathSessions();
+      setSessions(all.filter((s) => s.completedAt).length);
+      window.dispatchEvent(new Event('ll-learner-updated'));
+      setImportStatus({ kind: 'ok', text: 'Backup restored successfully.' });
+    } catch {
+      setImportStatus({
+        kind: 'err',
+        text: 'Could not import that file. Please choose a valid Little Learner JSON backup.',
+      });
+    }
+  };
+
+  const wipe = async () => {
+    await deleteAllLocalData();
+    await ensureBootstrap();
+    setConfirmDelete(false);
+    navigate('/');
+    window.location.reload();
+  };
+
+  return (
+    <div className="page">
+      <header className="page-header">
+        <div>
+          <h1>Parent Settings</h1>
+          <p className="muted">Manage learner profile, review IMO activity, and back up local data.</p>
+        </div>
+        <Link to="/" className="btn btn--secondary">
+          Done
+        </Link>
+      </header>
+
+      <section className="card section" aria-labelledby="learner-settings">
+        <h2 id="learner-settings" style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+          <User size={19} aria-hidden="true" />
+          Learner profile
+        </h2>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '1rem' }}>
+          <div className="field">
+            <label htmlFor="nickname">First name or nickname</label>
+            <input
+              id="nickname"
+              className="input"
+              value={learner.nickname}
+              onChange={(e) => setLearner({ ...learner, nickname: e.target.value })}
+              onBlur={() => {
+                void saveLearner(learner).then(() =>
+                  window.dispatchEvent(new Event('ll-learner-updated')),
+                );
+              }}
+            />
+          </div>
+          <div className="field">
+            <label htmlFor="grade">IMO Grade</label>
+            <select
+              id="grade"
+              className="select"
+              value={learner.grade}
+              onChange={(e) => {
+                const updated = { ...learner, grade: Number(e.target.value) as ImoGrade };
+                setLearner(updated);
+                void saveLearner(updated).then(() =>
+                  window.dispatchEvent(new Event('ll-learner-updated')),
+                );
+              }}
+            >
+              <option value={3}>Grade 3</option>
+              <option value={4}>Grade 4 (Coming soon)</option>
+              <option value={5}>Grade 5 (Coming soon)</option>
+              <option value={6}>Grade 6 (Coming soon)</option>
+            </select>
+          </div>
+        </div>
+      </section>
+
+      <section className="card section" aria-labelledby="ai-settings">
+        <h2 id="ai-settings" style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+          <Sparkles size={19} aria-hidden="true" />
+          AI practice helper
+        </h2>
+        <label className="toggle-chip" style={{ width: 'fit-content' }}>
+          <input
+            type="checkbox"
+            checked={Boolean(settings.aiSimilarEnabled)}
+            onChange={(e) => {
+              const next = { ...settings, aiSimilarEnabled: e.target.checked };
+              setSettings(next);
+              void saveSettings(next);
+            }}
+          />
+          <span>Show “AI Similar Question” button during exams</span>
+        </label>
+        <p className="muted" style={{ fontSize: '0.88rem' }}>
+          When enabled, your child can generate extra practice questions similar to any exam
+          question in a separate tab.
+        </p>
+      </section>
+
+      <section className="card section" aria-labelledby="activity-review">
+        <h2 id="activity-review">Activity summary</h2>
+        <p className="muted">
+          Completed <strong>{sessions}</strong> IMO exam{sessions === 1 ? '' : 's'} on this
+          device. Browse saved notebooks and rough work in{' '}
+          <Link to="/work" style={{ fontWeight: 700 }}>
+            My Work
+          </Link>
+          .
+        </p>
+      </section>
+
+      <section className="card section" aria-labelledby="pin-settings">
+        <h2 id="pin-settings" style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+          <KeyRound size={19} aria-hidden="true" />
+          Parent PIN
+        </h2>
+        {!settings.pinConfigured ? (
+          <p className="muted">Default PIN is <strong>12345</strong>. Set a personal PIN below.</p>
+        ) : null}
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.6rem', alignItems: 'center' }}>
+          <input
+            className="input"
+            type="password"
+            inputMode="numeric"
+            maxLength={8}
+            placeholder="New 4–8 digit PIN"
+            value={newPin}
+            onChange={(e) => setNewPin(e.target.value.replace(/\D/g, ''))}
+            style={{ maxWidth: 220 }}
+          />
+          <button
+            type="button"
+            className="btn btn--secondary"
+            disabled={newPin.length < 4}
+            onClick={() => void updatePin()}
+          >
+            Save PIN
+          </button>
+          {pinSaved ? <span className="save-pill">PIN updated</span> : null}
+        </div>
+      </section>
+
+      <section className="card section" aria-labelledby="privacy">
+        <h2 id="privacy" style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+          <ShieldCheck size={19} aria-hidden="true" />
+          Privacy &amp; data
+        </h2>
+        <p className="muted">
+          Little Learner stores everything locally on this device. There are no ads, tracking, or
+          public profiles.
+        </p>
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.65rem' }}>
+          <button type="button" className="btn btn--secondary" onClick={() => void exportData()}>
+            <Download size={16} aria-hidden="true" />
+            Export my data
+          </button>
+          <button
+            type="button"
+            className="btn btn--secondary"
+            onClick={() => fileInputRef.current?.click()}
+          >
+            <Upload size={16} aria-hidden="true" />
+            Import backup
+          </button>
+          <input
+            ref={fileInputRef}
+            type="file"
+            accept="application/json,.json"
+            style={{ display: 'none' }}
+            onChange={(e) => void handleImportFile(e)}
+          />
+          <button
+            type="button"
+            className="btn btn--danger"
+            onClick={() => setConfirmDelete(true)}
+          >
+            <Trash2 size={16} aria-hidden="true" />
+            Delete all local data
+          </button>
+        </div>
+        {importStatus ? (
+          <p
+            className={importStatus.kind === 'err' ? 'form-error' : 'save-pill'}
+            style={{ width: 'fit-content' }}
+            role="status"
+          >
+            {importStatus.text}
+          </p>
+        ) : null}
+      </section>
+
+      {confirmDelete ? (
+        <ConfirmDialog
+          title="Delete everything on this device?"
+          message="All notebooks, drawings, and exam records will be removed. Export first if you want a backup."
+          confirmLabel="Delete all data"
+          onCancel={() => setConfirmDelete(false)}
+          onConfirm={() => void wipe()}
+        />
+      ) : null}
+    </div>
+  );
+}

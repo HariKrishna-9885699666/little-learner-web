@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <defs>
+    <linearGradient id="fav-bg" x1="4" y1="4" x2="60" y2="60" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#4F6AF5"/>
+      <stop offset="0.55" stop-color="#7C5CBF"/>
+      <stop offset="1" stop-color="#E86F51"/>
+    </linearGradient>
+    <linearGradient id="fav-gold" x1="32" y1="10" x2="32" y2="34" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#FFE082"/>
+      <stop offset="1" stop-color="#FFB300"/>
+    </linearGradient>
+  </defs>
+  <rect x="2" y="2" width="60" height="60" rx="18" fill="url(#fav-bg)"/>
+  <!-- Olympiad Trophy Star -->
+  <path d="M32 10L35.4 18.2L44.2 19L37.5 24.8L39.5 33.4L32 28.8L24.5 33.4L26.5 24.8L19.8 19L28.6 18.2L32 10Z" fill="url(#fav-gold)"/>
+  <!-- Open Study Book Base -->
+  <path d="M13 38.5C13 36.6 14.5 35 16.4 35H26.5C29.4 35 31.4 36.8 32 39.2C32.6 36.8 34.6 35 37.5 35H47.6C49.5 35 51 36.6 51 38.5V49.5C51 51.1 49.7 52.4 48.1 52.4H37.2C34.8 52.4 32.9 53.4 32 55C31.1 53.4 29.2 52.4 26.8 52.4H15.9C14.3 52.4 13 51.1 13 49.5V38.5Z" fill="#FFFFFF"/>
+  <path d="M32 39V54" stroke="#CBD5E1" stroke-width="2.4" stroke-linecap="round"/>
+</svg>
