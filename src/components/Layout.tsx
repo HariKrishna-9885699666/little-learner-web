@@ -13,7 +13,6 @@ import {
 } from 'lucide-react';
 import { AboutFloatingButton } from './AboutModal';
 import { BrandLogo } from './BrandLogo';
-import { InstallAppButton } from './InstallAppButton';
 import { OfflineBanner } from './OfflineBanner';
 import { getLearner } from '../db/store';
 import { useOnline } from '../hooks/useOnline';
@@ -136,7 +135,6 @@ export function Layout() {
             </NavLink>
 
             <div className="header-right">
-              <InstallAppButton />
               {learner ? (
                 <span className="learner-pill" aria-label={`Learner ${learner.nickname}, Grade ${learner.grade}`}>
                   <span className="learner-pill__avatar" aria-hidden="true">
