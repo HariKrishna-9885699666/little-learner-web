@@ -1,6 +1,5 @@
 import { useState } from 'react';
 import {
-  BookOpen,
   Briefcase,
   Code2,
   ExternalLink,
@@ -24,11 +23,6 @@ const LINKS = [
     label: 'LinkedIn',
     href: 'https://linkedin.com/in/anemharikrishna',
     Icon: Briefcase,
-  },
-  {
-    label: 'Blog',
-    href: 'https://hashnode.com/@HariKrishna-9885699666',
-    Icon: BookOpen,
   },
   {
     label: 'Portfolio',
