@@ -4,6 +4,8 @@
 
 Little Learner turns a tablet or phone into a focused study desk: full SOF IMO-style mock papers with visual diagrams and step-by-step explanations, a mistake bank that makes you retry what you got wrong, notebook pages you can draw on and export as PDF, and a scratch canvas built for solving Olympiad problems. Everything is stored locally in the browser, so it works with no internet and no account.
 
+**[Try the live demo →](https://little-learner-web.vercel.app/)**
+
 > Built for one learner at a time, on a shared family device, with a parent gate for settings.
 
 ---
@@ -96,6 +98,8 @@ Copy `.env.example` to get started. Without a key the rest of the app works norm
 > **Deployment note:** `/api/ai/similar-question` is implemented as Vite middleware in `vite.config.ts`, so it exists in `dev` and `preview` only. A static deployment gets everything except AI question generation. To keep it in production, move that handler to a serverless/edge function (the request and response contract lives in `src/lib/aiSimilar.ts`) and keep the API key server-side.
 
 ### Deploying
+
+A live build is deployed at **[little-learner-web.vercel.app](https://little-learner-web.vercel.app/)**.
 
 `npm run build` outputs a static site to `dist/`. Because routing uses `BrowserRouter`, the host needs an **SPA fallback to `/index.html`** (the service worker already excludes `/api/*` from that fallback). Any static host works — Netlify, Vercel, Cloudflare Pages, GitHub Pages (with a base path), or your own nginx.
 
