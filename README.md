@@ -58,7 +58,7 @@ Little Learner turns a tablet or phone into a focused study desk: full SOF IMO-s
 | Offline / install | `vite-plugin-pwa` + Workbox (`workbox-window`), auto-updating service worker |
 | Drawing | HTML canvas with pointer events, serialized as stroke objects in IndexedDB |
 | PDF export | Strokes serialized to SVG, rendered in an off-screen iframe, then printed via the browser's Save as PDF |
-| Optional AI | Groq Chat Completions API, called through a Vite dev/preview middleware that validates and sanitizes the response |
+| Optional AI | Groq Chat Completions API, called through Vite middleware in dev and a Vercel function in production; both share one validating handler |
 | Linting | Oxlint |
 
 ---
@@ -95,7 +95,7 @@ GROQ_MODEL=openai/gpt-oss-120b
 
 Copy `.env.example` to get started. Without a key the rest of the app works normally and the endpoint returns a clear `503`.
 
-> **Deployment note:** `/api/ai/similar-question` is implemented as Vite middleware in `vite.config.ts`, so it exists in `dev` and `preview` only. A static deployment gets everything except AI question generation. To keep it in production, move that handler to a serverless/edge function (the request and response contract lives in `src/lib/aiSimilar.ts`) and keep the API key server-side.
+> **Deployment note:** `/api/ai/similar-question` exists in both places. Locally it is served by Vite middleware in `vite.config.ts`; on Vercel the serverless function in `api/ai/similar-question.ts` serves the same route. Both call one shared handler in `src/server/similarQuestion.ts`, so behaviour is identical. Set `GROQ_API_KEY` (and optionally `GROQ_MODEL`) in the **Vercel project environment variables** and redeploy — `.env` is only read locally. Without the key the endpoint returns `503` with a clear message; on any other host you must provide your own function at that path.
 
 ### Deploying
 
@@ -113,13 +113,17 @@ src/
   pages/               Home, Subjects, Maths topics, exam session, summary,
                        Notes + editor, Rough work + editor, My Work, Parent
   components/          Layout, drawing canvas + toolbar, question visuals,
-                       parent gate, offline banner, install button, dialogs
+                       parent gate, offline banner, dialogs
   math/                IMO paper bank and paper-building logic
+  server/              Shared Groq handler used by Vite middleware and the
+                       Vercel function
   subjects/            Subject registry and metadata
   db/                  IndexedDB schema, typed store helpers, defaults
   hooks/               Autosave, online status, theme
   lib/                 AI client, PDF export, PIN hashing, IDs, math stickers
   types.ts             Shared domain types (questions, strokes, sessions, …)
+api/
+  ai/similar-question.ts  Vercel serverless function (production AI route)
 ```
 
 ---
@@ -137,7 +141,7 @@ src/
 
 - [ ] IMO paper banks for the remaining year groups (section metadata is already in place)
 - [ ] Inquiry, English, Hindi and Telugu subject modules
-- [ ] Serverless deployment path for AI question generation
+- [x] Serverless deployment path for AI question generation (`api/ai/similar-question.ts`)
 - [ ] Cloud sync / multi-device backup (currently local-only by design)
 
 ---
