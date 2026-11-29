@@ -53,6 +53,7 @@ export const SUBJECTS: SubjectMeta[] = [
       'Grammar & Sentence Building',
       'Reading Passages & Comprehension',
       'Vocabulary & Spelling',
+      'Spell Bee',
     ],
   },
   {

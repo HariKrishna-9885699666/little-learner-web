@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { createPortal } from 'react-dom';
 import { Lock } from 'lucide-react';
 import { verifyPin } from '../lib/pin';
 
@@ -23,7 +24,7 @@ export function ParentGate({ pinHash, onSuccess, onCancel }: Props) {
     }
   };
 
-  return (
+  return createPortal(
     <div className="modal-backdrop" role="presentation" onClick={onCancel}>
       <div
         className="modal"
@@ -76,6 +77,7 @@ export function ParentGate({ pinHash, onSuccess, onCancel }: Props) {
           </div>
         </form>
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }

@@ -76,7 +76,7 @@ export function MathSummaryPage() {
           padding: '1.5rem',
         }}
       >
-        <div style={{ display: 'flex', alignItems: 'center', gap: '1rem' }}>
+        <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '1rem', minWidth: 0 }}>
           <span
             className="avatar-badge"
             style={{
@@ -89,7 +89,7 @@ export function MathSummaryPage() {
           >
             <Award size={30} />
           </span>
-          <div>
+          <div style={{ minWidth: 0 }}>
             <span className="grade-pill">
               IMO Grade {session.grade ?? 3} · {sectionMeta.title}
             </span>

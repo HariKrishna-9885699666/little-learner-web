@@ -1,3 +1,5 @@
+import { createPortal } from 'react-dom';
+
 interface Props {
   title: string;
   message: string;
@@ -13,7 +15,7 @@ export function ConfirmDialog({
   onConfirm,
   onCancel,
 }: Props) {
-  return (
+  return createPortal(
     <div className="modal-backdrop" role="presentation" onClick={onCancel}>
       <div
         className="modal"
@@ -35,6 +37,7 @@ export function ConfirmDialog({
           </button>
         </div>
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }

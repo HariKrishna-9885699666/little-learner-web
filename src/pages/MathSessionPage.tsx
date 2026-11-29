@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import {
   ArrowLeft,
@@ -283,7 +284,10 @@ export function MathSessionPage() {
             <ArrowLeft size={17} aria-hidden="true" />
             Maths
           </Link>
-          <span className="muted" style={{ fontWeight: 700, fontSize: '0.88rem' }}>
+          <span
+            className="muted exam-header-title"
+            style={{ fontWeight: 700, fontSize: '0.88rem' }}
+          >
             Grade {grade} · {sectionMeta.title}
           </span>
           <div className="row-actions" style={{ gap: '0.45rem' }}>
@@ -656,16 +660,19 @@ export function MathSessionPage() {
           />
         </aside>
       ) : (
-        <button
-          type="button"
-          className="scratch-side-btn"
-          onClick={() => setScratchOpen(true)}
-          aria-expanded={false}
-          aria-controls="math-scratch-panel"
-        >
-          <PenTool size={19} aria-hidden="true" />
-          <span>Rough</span>
-        </button>
+        createPortal(
+          <button
+            type="button"
+            className="scratch-side-btn"
+            onClick={() => setScratchOpen(true)}
+            aria-expanded={false}
+            aria-controls="math-scratch-panel"
+          >
+            <PenTool size={19} aria-hidden="true" />
+            <span>Rough</span>
+          </button>,
+          document.body,
+        )
       )}
 
       {confirmSubmit ? (
