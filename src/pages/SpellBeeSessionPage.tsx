@@ -103,9 +103,9 @@ export function SpellBeeSessionPage() {
   return (
     <div className="page">
       <header className="editor-topbar">
-        <Link to="/subjects/english" className="btn btn--ghost btn--sm">
+        <Link to="/subjects/english/spell-bee/november" className="btn btn--ghost btn--sm">
           <ArrowLeft size={17} aria-hidden="true" />
-          English
+          November
         </Link>
         <span className="muted exam-header-title" style={{ fontWeight: 700, fontSize: '0.88rem' }}>
           Spell Bee · November · {paper.label}
@@ -297,7 +297,7 @@ export function SpellBeeSessionPage() {
       </div>
 
       <div className="row-actions" style={{ marginBottom: '2rem' }}>
-        <Link to="/spell-bee/topics" className="btn btn--secondary">
+        <Link to="/subjects/english/spell-bee/november" className="btn btn--secondary">
           <ArrowLeft size={16} aria-hidden="true" />
           Back to Sets
         </Link>

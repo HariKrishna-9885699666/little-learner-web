@@ -45,7 +45,7 @@ export const SUBJECTS: SubjectMeta[] = [
     id: 'english',
     title: 'English',
     description: 'Reading comprehension, grammar, vocabulary & writing',
-    ready: false,
+    ready: true,
     accent: 'var(--notes)',
     softBg: 'var(--notes-soft)',
     border: 'var(--notes-border)',

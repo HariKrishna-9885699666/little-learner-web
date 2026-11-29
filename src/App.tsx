@@ -8,6 +8,8 @@ import { MathSummaryPage } from './pages/MathSummaryPage';
 import { MathTopicsPage } from './pages/MathPage';
 import { SpellBeeSessionPage } from './pages/SpellBeeSessionPage';
 import { SpellBeeTopicsPage } from './pages/SpellBeeTopicsPage';
+import { SpellBeeMonthsPage } from './pages/SpellBeeMonthsPage';
+import { EnglishSubjectPage } from './pages/EnglishSubjectPage';
 import { SubjectPlaceholderPage, SubjectsPage } from './pages/SubjectsPage';
 import { RoughWorkEditorPage, RoughWorkListPage } from './pages/RoughWorkPage';
 import { MyWorkPage } from './pages/MyWorkPage';
@@ -21,13 +23,16 @@ export default function App() {
           <Route index element={<HomePage />} />
           <Route path="subjects" element={<SubjectsPage />} />
           <Route path="subjects/maths" element={<MathTopicsPage />} />
-          <Route path="subjects/english" element={<SpellBeeTopicsPage />} />
+          <Route path="subjects/english" element={<EnglishSubjectPage />} />
+          <Route path="subjects/english/spell-bee" element={<SpellBeeMonthsPage />} />
+          <Route path="subjects/english/spell-bee/november" element={<SpellBeeTopicsPage />} />
+          <Route path="subjects/english/spell-bee/november/:set" element={<SpellBeeSessionPage />} />
           <Route path="subjects/:subjectId" element={<SubjectPlaceholderPage />} />
           {/* Keep /math routes working seamlessly for Maths & IMO exams */}
           <Route path="math" element={<Navigate to="/subjects/maths" replace />} />
           <Route path="math/session/:grade/:section" element={<MathSessionPage />} />
           <Route path="math/summary/:sessionId" element={<MathSummaryPage />} />
-          <Route path="spell-bee/topics" element={<SpellBeeTopicsPage />} />
+          <Route path="spell-bee/topics" element={<Navigate to="/subjects/english/spell-bee/november" replace />} />
           <Route path="spell-bee/session/:set" element={<SpellBeeSessionPage />} />
           <Route path="notes" element={<NotesListPage />} />
           <Route path="notes/page/:pageId" element={<NoteEditorPage />} />

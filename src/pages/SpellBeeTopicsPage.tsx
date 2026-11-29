@@ -22,9 +22,9 @@ export function SpellBeeTopicsPage() {
   return (
     <div className="page">
       <header className="editor-topbar">
-        <Link to="/subjects/english" className="btn btn--ghost btn--sm">
+        <Link to="/subjects/english/spell-bee" className="btn btn--ghost btn--sm">
           <ArrowLeft size={17} aria-hidden="true" />
-          English
+          Spell Bee
         </Link>
       </header>
 
@@ -42,7 +42,7 @@ export function SpellBeeTopicsPage() {
         {sets.map((set) => (
           <Link
             key={set.id}
-            to={`/spell-bee/session/${set.id}`}
+            to={`/subjects/english/spell-bee/november/${set.id}`}
             className="topic-card"
             style={{ alignItems: 'flex-start' }}
           >
