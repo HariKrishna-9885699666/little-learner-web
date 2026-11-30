@@ -9,6 +9,7 @@ import {
   PenTool,
 } from 'lucide-react';
 import { getDb } from '../db/database';
+import { listAllNotePages, listNotebooks, listRoughWork } from '../db/store';
 import type { Notebook, NotePage, RoughWorkPage } from '../types';
 
 interface NotebookGroup {
@@ -26,10 +27,14 @@ export function MyWorkPage() {
   const [filter, setFilter] = useState<'all' | 'note' | 'rough'>('all');
 
   const load = async () => {
-    const db = await getDb();
-    setNotebooks(await db.getAll('notebooks'));
-    setNotePages(await db.getAll('notePages'));
-    setRoughPages(await db.getAll('roughWork'));
+    const [nbs, pages, rough] = await Promise.all([
+      listNotebooks(true),
+      listAllNotePages(),
+      listRoughWork(true),
+    ]);
+    setNotebooks(nbs);
+    setNotePages(pages);
+    setRoughPages(rough);
   };
 
   useEffect(() => {

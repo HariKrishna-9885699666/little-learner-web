@@ -35,17 +35,22 @@ export async function saveSettings(settings: AppSettings): Promise<void> {
   await db.put('settings', { ...settings, id: 'app' } as AppSettings & { id: string });
 }
 
+async function getActiveGrade(): Promise<ImoGrade> {
+  const learner = await getLearner();
+  return (learner?.grade ?? 3) as ImoGrade;
+}
+
 export async function listNotebooks(includeArchived = false): Promise<Notebook[]> {
-  const db = await getDb();
+  const [db, grade] = await Promise.all([getDb(), getActiveGrade()]);
   const all = await db.getAll('notebooks');
   return all
-    .filter((n) => includeArchived || !n.archivedAt)
+    .filter((n) => (n.grade ?? 3) === grade && (includeArchived || !n.archivedAt))
     .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
 }
 
 export async function saveNotebook(notebook: Notebook): Promise<void> {
-  const db = await getDb();
-  await db.put('notebooks', notebook);
+  const [db, grade] = await Promise.all([getDb(), getActiveGrade()]);
+  await db.put('notebooks', { ...notebook, grade: notebook.grade ?? grade });
 }
 
 export async function deleteNotebook(id: string): Promise<void> {
@@ -57,6 +62,12 @@ export async function deleteNotebook(id: string): Promise<void> {
     await tx.objectStore('notePages').delete(p.id);
   }
   await tx.done;
+}
+
+export async function listAllNotePages(): Promise<NotePage[]> {
+  const [db, grade] = await Promise.all([getDb(), getActiveGrade()]);
+  const all = await db.getAll('notePages');
+  return all.filter((p) => (p.grade ?? 3) === grade);
 }
 
 export async function listNotePages(notebookId: string): Promise<NotePage[]> {
@@ -74,8 +85,8 @@ export async function getNotePage(id: string): Promise<NotePage | undefined> {
 }
 
 export async function saveNotePage(page: NotePage): Promise<void> {
-  const db = await getDb();
-  await db.put('notePages', page);
+  const [db, grade] = await Promise.all([getDb(), getActiveGrade()]);
+  await db.put('notePages', { ...page, grade: page.grade ?? grade });
   const notebook = await db.get('notebooks', page.notebookId);
   if (notebook) {
     notebook.updatedAt = page.updatedAt;
@@ -84,10 +95,10 @@ export async function saveNotePage(page: NotePage): Promise<void> {
 }
 
 export async function listRoughWork(includeArchived = false): Promise<RoughWorkPage[]> {
-  const db = await getDb();
+  const [db, grade] = await Promise.all([getDb(), getActiveGrade()]);
   const all = await db.getAll('roughWork');
   return all
-    .filter((p) => includeArchived || !p.archivedAt)
+    .filter((p) => (p.grade ?? 3) === grade && (includeArchived || !p.archivedAt))
     .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
 }
 
@@ -97,8 +108,8 @@ export async function getRoughWork(id: string): Promise<RoughWorkPage | undefine
 }
 
 export async function saveRoughWork(page: RoughWorkPage): Promise<void> {
-  const db = await getDb();
-  await db.put('roughWork', page);
+  const [db, grade] = await Promise.all([getDb(), getActiveGrade()]);
+  await db.put('roughWork', { ...page, grade: page.grade ?? grade });
 }
 
 export async function deleteRoughWork(id: string): Promise<void> {
@@ -112,10 +123,10 @@ export async function saveMathSession(session: MathSession): Promise<void> {
 }
 
 export async function listMathSessions(): Promise<MathSession[]> {
-  const db = await getDb();
-  return (await db.getAll('mathSessions')).sort((a, b) =>
-    b.startedAt.localeCompare(a.startedAt),
-  );
+  const [db, grade] = await Promise.all([getDb(), getActiveGrade()]);
+  return (await db.getAll('mathSessions'))
+    .filter((s) => (s.grade ?? 3) === grade)
+    .sort((a, b) => b.startedAt.localeCompare(a.startedAt));
 }
 
 /**
@@ -156,20 +167,29 @@ export async function setLastOpened(type: string, id: string): Promise<void> {
 }
 
 export async function getLastOpened(): Promise<{ type: string; id: string } | undefined> {
-  const db = await getDb();
+  const [db, grade] = await Promise.all([getDb(), getActiveGrade()]);
   const row = await db.get('meta', 'lastOpened');
-  return row?.lastOpened;
+  const last = row?.lastOpened;
+  if (!last) return undefined;
+  if (last.type === 'note') {
+    const page = await db.get('notePages', last.id);
+    if (!page || page.archivedAt || (page.grade ?? 3) !== grade) return undefined;
+  } else if (last.type === 'rough') {
+    const page = await db.get('roughWork', last.id);
+    if (!page || page.archivedAt || (page.grade ?? 3) !== grade) return undefined;
+  }
+  return last;
 }
 
 export async function getRecentItems(limit = 8): Promise<RecentItem[]> {
-  const db = await getDb();
+  const [db, grade] = await Promise.all([getDb(), getActiveGrade()]);
   const notes = await db.getAll('notePages');
   const rough = await db.getAll('roughWork');
   const math = await db.getAll('mathSessions');
 
   const items: RecentItem[] = [
     ...notes
-      .filter((p) => !p.archivedAt)
+      .filter((p) => (p.grade ?? 3) === grade && !p.archivedAt)
       .map((p) => ({
         id: p.id,
         type: 'note' as const,
@@ -178,7 +198,7 @@ export async function getRecentItems(limit = 8): Promise<RecentItem[]> {
         path: `/notes/page/${p.id}`,
       })),
     ...rough
-      .filter((p) => !p.archivedAt)
+      .filter((p) => (p.grade ?? 3) === grade && !p.archivedAt)
       .map((p) => ({
         id: p.id,
         type: 'rough' as const,
@@ -187,7 +207,7 @@ export async function getRecentItems(limit = 8): Promise<RecentItem[]> {
         path: `/rough/${p.id}`,
       })),
     ...math
-      .filter((s) => s.completedAt)
+      .filter((s) => (s.grade ?? 3) === grade && s.completedAt)
       .map((s) => ({
         id: s.id,
         type: 'math' as const,

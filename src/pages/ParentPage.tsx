@@ -1,6 +1,18 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { Download, KeyRound, ShieldCheck, Sparkles, Trash2, Upload, User } from 'lucide-react';
+import {
+  Cloud,
+  CloudDownload,
+  CloudUpload,
+  Download,
+  KeyRound,
+  Loader2,
+  ShieldCheck,
+  Sparkles,
+  Trash2,
+  Upload,
+  User,
+} from 'lucide-react';
 import { ParentGate } from '../components/ParentGate';
 import { ConfirmDialog } from '../components/ConfirmDialog';
 import { deleteAllLocalData, exportAllData, importAllData } from '../db/database';
@@ -11,6 +23,13 @@ import {
   saveLearner,
   saveSettings,
 } from '../db/store';
+import {
+  getSavedSyncConfig,
+  isCloudSyncAvailable,
+  loadBackupFromCloud,
+  normalizeSyncUsername,
+  saveBackupToCloud,
+} from '../lib/cloudSync';
 import { hashPin } from '../lib/pin';
 import type { AppSettings, ImoGrade, LearnerProfile } from '../types';
 import { ensureBootstrap } from '../db/defaults';
@@ -27,12 +46,26 @@ export function ParentPage() {
   const [importStatus, setImportStatus] = useState<{ kind: 'ok' | 'err'; text: string } | null>(
     null,
   );
+  const [cloudSyncAvailable, setCloudSyncAvailable] = useState(false);
+  const [syncUsername, setSyncUsername] = useState(() => getSavedSyncConfig()?.username ?? '');
+  const [syncPasscode, setSyncPasscode] = useState('');
+  const [syncLastAt, setSyncLastAt] = useState<string | null>(
+    () => getSavedSyncConfig()?.lastSyncedAt ?? null,
+  );
+  const [syncBusy, setSyncBusy] = useState<'save' | 'load' | null>(null);
+  const [syncStatus, setSyncStatus] = useState<{ kind: 'ok' | 'err'; text: string } | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     void ensureBootstrap();
     void getSettings().then(setSettings);
-    void getLearner().then((l) => setLearner(l ?? null));
+    void isCloudSyncAvailable().then(setCloudSyncAvailable);
+    void getLearner().then((l) => {
+      setLearner(l ?? null);
+      if (l?.nickname && !getSavedSyncConfig()?.username) {
+        setSyncUsername(normalizeSyncUsername(l.nickname));
+      }
+    });
     void listMathSessions().then((all) =>
       setSessions(all.filter((s) => s.completedAt).length),
     );
@@ -145,9 +178,11 @@ export function ParentPage() {
               onChange={(e) => {
                 const updated = { ...learner, grade: Number(e.target.value) as ImoGrade };
                 setLearner(updated);
-                void saveLearner(updated).then(() =>
-                  window.dispatchEvent(new Event('ll-learner-updated')),
-                );
+                void saveLearner(updated).then(async () => {
+                  window.dispatchEvent(new Event('ll-learner-updated'));
+                  const all = await listMathSessions();
+                  setSessions(all.filter((s) => s.completedAt).length);
+                });
               }}
             >
               <option value={3}>Grade 3</option>
@@ -224,6 +259,136 @@ export function ParentPage() {
           {pinSaved ? <span className="save-pill">PIN updated</span> : null}
         </div>
       </section>
+
+      {cloudSyncAvailable ? (
+      <section className="card section" aria-labelledby="cloud-sync">
+        <h2 id="cloud-sync" style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+          <Cloud size={19} aria-hidden="true" />
+          Cloud Sync (username.json)
+        </h2>
+        <p className="muted" style={{ fontSize: '0.9rem' }}>
+          Save your child’s progress to Vercel Blob as{' '}
+          <code>backups/{normalizeSyncUsername(syncUsername) || 'username'}.json</code>. Sign in
+          with the same username &amp; passcode on another laptop to load it — and future visits
+          will auto-import newer cloud saves automatically.
+        </p>
+
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.65rem', alignItems: 'center' }}>
+          <input
+            className="input"
+            type="text"
+            placeholder="Username (e.g. aarav)"
+            value={syncUsername}
+            onChange={(e) => setSyncUsername(e.target.value)}
+            maxLength={32}
+            style={{ maxWidth: 210 }}
+            aria-label="Cloud sync username"
+          />
+          <input
+            className="input"
+            type="password"
+            placeholder="Family passcode (4+ chars)"
+            value={syncPasscode}
+            onChange={(e) => setSyncPasscode(e.target.value)}
+            maxLength={32}
+            style={{ maxWidth: 220 }}
+            aria-label="Cloud sync passcode"
+          />
+        </div>
+
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.65rem', marginTop: '0.2rem' }}>
+          <button
+            type="button"
+            className="btn btn--primary"
+            disabled={syncBusy !== null}
+            onClick={async () => {
+              setSyncBusy('save');
+              setSyncStatus(null);
+              try {
+                const res = await saveBackupToCloud(syncUsername, syncPasscode);
+                setSyncUsername(res.username);
+                setSyncLastAt(res.savedAt);
+                setSyncStatus({
+                  kind: 'ok',
+                  text: `Saved backups/${res.username}.json to cloud!`,
+                });
+              } catch (err) {
+                setSyncStatus({
+                  kind: 'err',
+                  text: err instanceof Error ? err.message : 'Cloud save failed.',
+                });
+              } finally {
+                setSyncBusy(null);
+              }
+            }}
+          >
+            {syncBusy === 'save' ? (
+              <Loader2 size={16} className="spin" aria-hidden="true" />
+            ) : (
+              <CloudUpload size={16} aria-hidden="true" />
+            )}
+            <span>Save to Cloud</span>
+          </button>
+
+          <button
+            type="button"
+            className="btn btn--secondary"
+            disabled={syncBusy !== null}
+            onClick={async () => {
+              setSyncBusy('load');
+              setSyncStatus(null);
+              try {
+                const res = await loadBackupFromCloud(syncUsername, syncPasscode);
+                setSyncUsername(res.username);
+                setSyncLastAt(res.savedAt);
+                const [nextSettings, nextLearner, allSessions] = await Promise.all([
+                  getSettings(),
+                  getLearner(),
+                  listMathSessions(),
+                ]);
+                setSettings(nextSettings);
+                setLearner(nextLearner ?? null);
+                setSessions(allSessions.filter((s) => s.completedAt).length);
+                setSyncStatus({
+                  kind: 'ok',
+                  text: `Loaded backups/${res.username}.json! Auto-sync is now linked on this device.`,
+                });
+              } catch (err) {
+                setSyncStatus({
+                  kind: 'err',
+                  text: err instanceof Error ? err.message : 'Cloud load failed.',
+                });
+              } finally {
+                setSyncBusy(null);
+              }
+            }}
+          >
+            {syncBusy === 'load' ? (
+              <Loader2 size={16} className="spin" aria-hidden="true" />
+            ) : (
+              <CloudDownload size={16} aria-hidden="true" />
+            )}
+            <span>Load &amp; Auto-Sync</span>
+          </button>
+        </div>
+
+        {syncLastAt ? (
+          <p className="muted" style={{ fontSize: '0.82rem' }}>
+            Last cloud sync: {new Date(syncLastAt).toLocaleString()}
+          </p>
+        ) : null}
+
+        {syncStatus ? (
+          <p
+            className={syncStatus.kind === 'err' ? 'form-error' : 'save-pill'}
+            style={{ width: 'fit-content' }}
+            role="status"
+          >
+            {syncStatus.text}
+          </p>
+        ) : null}
+      </section>
+      ) : null}
 
       <section className="card section" aria-labelledby="privacy">
         <h2 id="privacy" style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>

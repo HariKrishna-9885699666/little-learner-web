@@ -131,6 +131,7 @@ export interface LearnerProfile {
 export interface Notebook {
   id: string;
   title: string;
+  grade?: ImoGrade;
   createdAt: string;
   updatedAt: string;
   archivedAt?: string;
@@ -143,6 +144,7 @@ export interface NotePage {
   textContent: string;
   strokes: Stroke[];
   background: PageBackground;
+  grade?: ImoGrade;
   createdAt: string;
   updatedAt: string;
   archivedAt?: string;
@@ -153,6 +155,7 @@ export interface RoughWorkPage {
   title: string;
   strokes: Stroke[];
   background: PageBackground;
+  grade?: ImoGrade;
   createdAt: string;
   updatedAt: string;
   archivedAt?: string;

@@ -1,11 +1,13 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { ArrowLeft, CalendarCheck, CheckCircle2, RotateCcw } from 'lucide-react';
+import { ArrowLeft, CalendarCheck, CheckCircle2, Lock, RotateCcw } from 'lucide-react';
+import { getLearner } from '../db/store';
 import {
   buildCrosswordGrid,
   getSpellBeeSet,
   SPELL_BEE_TOTAL_MARKS,
 } from '../english/spellBeeNov2026';
+import type { ImoGrade } from '../types';
 
 function normalize(value: string): string {
   return value.trim().toLowerCase().replace(/\s+/g, '');
@@ -14,6 +16,13 @@ function normalize(value: string): string {
 export function SpellBeeSessionPage() {
   const { set: setParam } = useParams<{ set: string }>();
   const paper = getSpellBeeSet(setParam);
+  const [activeGrade, setActiveGrade] = useState<ImoGrade>(3);
+
+  useEffect(() => {
+    void getLearner().then((l) => {
+      if (l?.grade) setActiveGrade(l.grade);
+    });
+  }, []);
 
   const [textVals, setTextVals] = useState<Record<string, string>>({});
   const [mcqVals, setMcqVals] = useState<Record<number, string>>({});
@@ -99,6 +108,26 @@ export function SpellBeeSessionPage() {
 
   const acrossClues = paper.crossword.placements.filter((p) => p.dir === 'A');
   const downClues = paper.crossword.placements.filter((p) => p.dir === 'D');
+
+  if (activeGrade !== 3) {
+    return (
+      <div className="page">
+        <header className="editor-topbar">
+          <Link to="/subjects/english/spell-bee" className="btn btn--ghost btn--sm">
+            <ArrowLeft size={17} aria-hidden="true" />
+            Spell Bee
+          </Link>
+        </header>
+        <div className="empty-state" style={{ padding: '2.5rem 1.5rem' }}>
+          <Lock size={30} aria-hidden="true" />
+          <h2 style={{ marginTop: '0.25rem' }}>Spell Bee Grade {activeGrade} — Coming Soon</h2>
+          <p style={{ maxWidth: 460 }}>
+            Spelling Bee papers for Grade {activeGrade} are not available yet.
+          </p>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="page">

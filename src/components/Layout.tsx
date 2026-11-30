@@ -15,6 +15,7 @@ import { AboutFloatingButton } from './AboutModal';
 import { BrandLogo } from './BrandLogo';
 import { OfflineBanner } from './OfflineBanner';
 import { getLearner } from '../db/store';
+import { autoSyncFromCloudIfNewer } from '../lib/cloudSync';
 import { useOnline } from '../hooks/useOnline';
 import { useTheme } from '../hooks/useTheme';
 import type { LearnerProfile } from '../types';
@@ -41,6 +42,9 @@ export function Layout() {
   useEffect(() => {
     const refresh = () => void getLearner().then((l) => setLearner(l ?? null));
     refresh();
+    void autoSyncFromCloudIfNewer().then((updated) => {
+      if (updated) refresh();
+    });
     window.addEventListener('ll-learner-updated', refresh);
     return () => window.removeEventListener('ll-learner-updated', refresh);
   }, []);

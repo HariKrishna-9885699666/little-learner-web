@@ -3587,27 +3587,27 @@ select:focus-visible {
 .spell-grid-2 {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 0.45rem 1.6rem;
+  gap: 0.75rem 1.75rem;
 }
 
 .spell-grid-3 {
   display: grid;
-  grid-template-columns: 1fr 1fr 1fr;
-  gap: 0.45rem 1.2rem;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.75rem 1.75rem;
 }
 
 .spell-row {
   display: flex;
   align-items: center;
-  gap: 0.5rem;
-  font-size: 0.92rem;
+  gap: 0.6rem;
+  font-size: 0.98rem;
   min-width: 0;
 }
 
 .spell-row__num {
   font-weight: 800;
   color: var(--text-muted);
-  min-width: 1.4rem;
+  min-width: 1.5rem;
 }
 
 .spell-scramble {
@@ -3622,44 +3622,47 @@ select:focus-visible {
   font-weight: 700;
   letter-spacing: 0.05em;
   color: var(--text);
-  min-width: 8rem;
+  min-width: 8.2rem;
 }
 
 .spell-prompt {
   font-weight: 700;
   color: var(--text);
-  min-width: 6.5rem;
+  min-width: 7.5rem;
 }
 
 .spell-input {
   flex: 1;
-  min-width: 5rem;
-  border: none;
-  border-bottom: 1.6px solid var(--border-strong);
+  min-width: 9.5rem;
+  min-height: 44px;
+  border: 1.5px solid var(--border-strong);
+  border-bottom-width: 2.5px;
   background: var(--surface-subtle);
-  border-radius: 6px 6px 0 0;
-  padding: 0.28rem 0.5rem;
+  border-radius: 8px;
+  padding: 0.5rem 0.8rem;
   font-family: inherit;
-  font-size: 0.92rem;
+  font-size: 1.08rem;
   font-weight: 700;
+  letter-spacing: 0.04em;
   color: var(--text);
   outline: none;
-  transition: border-color 0.15s, background 0.15s;
+  transition: border-color 0.15s, background 0.15s, box-shadow 0.15s;
 }
 
 .spell-input:focus {
-  border-bottom-color: var(--notes);
+  border-color: var(--notes);
   background: var(--notes-soft);
+  box-shadow: 0 0 0 3px var(--notes-soft);
 }
 
 .spell-input--ok {
-  border-bottom-color: var(--success) !important;
+  border-color: var(--success) !important;
   background: var(--success-soft) !important;
   color: var(--success) !important;
 }
 
 .spell-input--bad {
-  border-bottom-color: var(--danger) !important;
+  border-color: var(--danger) !important;
   background: var(--danger-soft) !important;
   color: var(--danger) !important;
 }
@@ -3667,15 +3670,15 @@ select:focus-visible {
 .spell-mcq {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 0.5rem 1rem;
+  gap: 0.7rem 1.2rem;
 }
 
 .spell-mcq-item {
   display: flex;
   align-items: center;
-  gap: 0.4rem;
-  padding: 0.4rem 0.6rem;
-  border-radius: var(--radius-sm);
+  gap: 0.45rem;
+  padding: 0.55rem 0.75rem;
+  border-radius: var(--radius-md);
   background: var(--surface-subtle);
   border: 1px solid var(--border);
   flex-wrap: wrap;
@@ -3684,16 +3687,17 @@ select:focus-visible {
 .spell-mcq-item__num {
   font-weight: 800;
   color: var(--text-muted);
-  min-width: 1.3rem;
+  min-width: 1.4rem;
 }
 
 .spell-opt {
   cursor: pointer;
-  padding: 0.18rem 0.55rem;
+  min-height: 38px;
+  padding: 0.35rem 0.78rem;
   border-radius: var(--radius-pill);
   border: 1.5px solid transparent;
   font-weight: 600;
-  font-size: 0.88rem;
+  font-size: 0.96rem;
   color: var(--text);
   background: transparent;
   transition: all 0.15s;
@@ -3737,9 +3741,9 @@ select:focus-visible {
 }
 
 .spell-cw-cell {
-  width: 40px;
-  height: 40px;
-  border: 1px solid var(--border-strong);
+  width: 50px;
+  height: 50px;
+  border: 1.5px solid var(--border-strong);
   position: relative;
   padding: 0;
   background: var(--surface);
@@ -3753,8 +3757,8 @@ select:focus-visible {
 .spell-cw-num {
   position: absolute;
   top: 2px;
-  left: 3px;
-  font-size: 10px;
+  left: 4px;
+  font-size: 10.5px;
   font-weight: 800;
   color: var(--text-muted);
   line-height: 1;
@@ -3767,13 +3771,13 @@ select:focus-visible {
   border: none;
   text-align: center;
   font-family: inherit;
-  font-size: 1.15rem;
+  font-size: 1.35rem;
   font-weight: 800;
   text-transform: uppercase;
   color: var(--text);
   background: transparent;
   outline: none;
-  padding-top: 6px;
+  padding-top: 8px;
 }
 
 .spell-cw-input:focus {
@@ -3829,7 +3833,7 @@ select:focus-visible {
   color: var(--notes);
 }
 
-@media (max-width: 720px) {
+@media (max-width: 860px) {
   .spell-grid-2,
   .spell-grid-3,
   .spell-mcq,
