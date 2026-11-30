@@ -1,0 +1,73 @@
+name: Import Zip from Google Drive
+
+on:
+  workflow_dispatch:
+    inputs:
+      drive_file_id:
+        description: 'Google Drive File ID (the text between /d/ and /view)'
+        required: true
+        type: string
+      commit_message:
+        description: 'Git commit message'
+        required: false
+        default: 'Sync code from Google Drive zip'
+        type: string
+
+permissions:
+  contents: write
+
+jobs:
+  import-and-push:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install gdown
+        run: pip install --quiet gdown
+
+      - name: Download zip from Google Drive
+        env:
+          DRIVE_FILE_ID: ${{ inputs.drive_file_id }}
+        run: |
+          gdown --id "$DRIVE_FILE_ID" -O /tmp/code.zip
+          ls -lh /tmp/code.zip
+
+      - name: Extract and sync files into repo
+        run: |
+          rm -rf /tmp/extracted
+          mkdir -p /tmp/extracted
+          unzip -q /tmp/code.zip -d /tmp/extracted
+          rm -rf /tmp/extracted/__MACOSX
+
+          # If the zip contains a single top-level folder, sync from inside it
+          SRC="/tmp/extracted"
+          COUNT=$(find "$SRC" -mindepth 1 -maxdepth 1 | wc -l)
+          FIRST=$(find "$SRC" -mindepth 1 -maxdepth 1 | head -n 1)
+          if [ "$COUNT" -eq 1 ] && [ -d "$FIRST" ]; then
+            SRC="$FIRST"
+          fi
+
+          rsync -av --delete \
+            --exclude='.git' \
+            --exclude='.github' \
+            --exclude='node_modules' \
+            --exclude='dist' \
+            --exclude='.env' \
+            --exclude='.env.*' \
+            --exclude='.DS_Store' \
+            "$SRC/" ./
+
+      - name: Commit and push changes
+        env:
+          COMMIT_MSG: ${{ inputs.commit_message }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          if git diff --cached --quiet; then
+            echo "No changes to commit."
+            exit 0
+          fi
+          git commit -m "$COMMIT_MSG"
+          git push
