@@ -30,7 +30,7 @@ jobs:
         env:
           DRIVE_FILE_ID: ${{ inputs.drive_file_id }}
         run: |
-          gdown --id "$DRIVE_FILE_ID" -O /tmp/code.zip
+          gdown "https://drive.google.com/uc?id=${DRIVE_FILE_ID}" -O /tmp/code.zip
           ls -lh /tmp/code.zip
 
       - name: Extract and sync files into repo
