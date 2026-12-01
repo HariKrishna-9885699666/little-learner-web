@@ -30,15 +30,15 @@ export const SUBJECTS: SubjectMeta[] = [
   {
     id: 'inquiry',
     title: 'Inquiry',
-    description: 'Science, EVS, nature, experiments & curious questions',
-    ready: false,
+    description: 'Science topics with interactive labelled diagrams & quick quizzes',
+    ready: true,
     accent: '#2e9b78',
     softBg: 'var(--rough-soft)',
     border: 'var(--rough-border)',
     plannedModules: [
-      'Living World & Plants',
-      'Matter, Energy & Earth',
-      'Observation & Mini Quizzes',
+      'Plants & Animals',
+      'Human Body & Sense Organs',
+      'Matter & Earth & Space',
     ],
   },
   {

@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom';
 import { ArrowLeft, ArrowRight, CalendarCheck } from 'lucide-react';
+import { SubjectLessonsSection } from '../../../components/SubjectLessonsSection';
 
 export function EnglishSubjectPage() {
   return (
@@ -45,6 +46,8 @@ export function EnglishSubjectPage() {
           </div>
         </Link>
       </div>
+
+      <SubjectLessonsSection subjectSlug="english" subjectTitle="English" />
     </div>
   );
 }

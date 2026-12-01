@@ -13,9 +13,10 @@ import {
   Timer,
   Trophy,
 } from 'lucide-react';
-import { getLearner, getUnresolvedMistakes } from '../db/store';
-import { IMO_GRADES, IMO_SECTION_META } from '../math/imoGrade3';
-import type { ImoCoreSection, ImoGrade } from '../types';
+import { SubjectLessonsSection } from '../../../components/SubjectLessonsSection';
+import { getLearner, getUnresolvedMistakes } from '../../../db/store';
+import { IMO_GRADES, IMO_SECTION_META } from '../data/imoGrade3';
+import type { ImoCoreSection, ImoGrade } from '../../../types';
 
 const SECTION_ICONS: Record<ImoCoreSection, typeof Brain> = {
   logicalReasoning: Brain,
@@ -187,6 +188,8 @@ export function MathTopicsPage() {
           </section>
         </>
       )}
+
+      <SubjectLessonsSection subjectSlug="maths" subjectTitle="Mathematics" />
     </div>
   );
 }

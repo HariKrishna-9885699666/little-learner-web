@@ -87,6 +87,13 @@ export async function saveBackupToCloud(
   const passcodeHash = await hashSyncPasscode(passcode);
   const rawJson = await exportAllData();
   const data = JSON.parse(rawJson) as Record<string, unknown>;
+  const bodyStr = JSON.stringify({ username, data });
+
+  if (new TextEncoder().encode(bodyStr).length > 4 * 1024 * 1024) {
+    throw new Error(
+      'Combined backup exceeds the 4 MB cloud sync limit (due to lesson images). Use "Export my data" for full local JSON backup or export individual lessons as ZIP.',
+    );
+  }
 
   const res = await fetch('/api/sync', {
     method: 'POST',
@@ -94,7 +101,7 @@ export async function saveBackupToCloud(
       'Content-Type': 'application/json',
       'x-sync-passcode': passcodeHash,
     },
-    body: JSON.stringify({ username, data }),
+    body: bodyStr,
   });
 
   const payload = (await res.json().catch(() => ({}))) as {

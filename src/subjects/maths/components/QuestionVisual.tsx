@@ -1,4 +1,4 @@
-import type { QuestionVisual, ShapeKind } from '../types';
+import type { QuestionVisual, ShapeKind } from '../../../types';
 
 function ShapeSvg({ shape }: { shape: ShapeKind }) {
   switch (shape) {

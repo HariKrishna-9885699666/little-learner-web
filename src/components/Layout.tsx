@@ -63,6 +63,10 @@ export function Layout() {
     } else if (p.startsWith('/math/summary')) {
       title = 'IMO Exam Results & Answer Key — Little Learner';
       desc = 'Review your SOF IMO exam score, time per question, full answer key, and step-by-step explanations.';
+    } else if (p.startsWith('/subjects/inquiry')) {
+      title = 'Inquiry Science Diagrams & Quizzes — Little Learner';
+      desc =
+        'Explore Plants, Animals, Human Body, Matter, and Earth & Space with interactive labelled diagrams and quick quizzes.';
     } else if (p.startsWith('/subjects')) {
       title = 'Subjects Hub — Little Learner';
       desc = 'Explore Mathematics (SOF IMO Olympiad), Inquiry, English, Hindi, and Telugu in Little Learner.';

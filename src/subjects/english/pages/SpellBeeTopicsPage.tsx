@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowLeft, Calendar, CalendarCheck, Lock } from 'lucide-react';
-import { getLearner } from '../db/store';
-import type { ImoGrade } from '../types';
+import { getLearner } from '../../../db/store';
+import type { ImoGrade } from '../../../types';
 
 const sets = [
   {

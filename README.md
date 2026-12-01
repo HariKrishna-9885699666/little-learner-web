@@ -110,19 +110,26 @@ A live build is deployed at **[little-learner-web.vercel.app](https://little-lea
 ```
 src/
   App.tsx              Router and route table
-  pages/               Home, Subjects, Maths topics, exam session, summary,
-                       Notes + editor, Rough work + editor, My Work, Parent
-  components/          Layout, drawing canvas + toolbar, question visuals,
-                       parent gate, offline banner, dialogs
-  math/                IMO paper bank and paper-building logic
+  pages/               App-level pages: Home, Subjects hub, Notes + editor,
+                       Rough work + editor, My Work, Parent
+  components/          Shared UI: Layout, drawing canvas + toolbar, parent gate,
+                       offline banner, dialogs
+  subjects/            Self-contained subject modules + registry
+    registry.ts        Subject metadata and catalog
+    maths/             IMO paper bank (data/), QuestionVisual (components/),
+                       and Maths/exam pages (pages/)
+    inquiry/           Science topics & geo maps (data/), diagrams & interactive
+                       map (components/), and Inquiry pages (pages/)
+    english/           Spell Bee paper bank (data/) and English/Spell Bee pages (pages/)
   server/              Shared Groq handler used by Vite middleware and the
                        Vercel function
-  subjects/            Subject registry and metadata
   db/                  IndexedDB schema, typed store helpers, defaults
   hooks/               Autosave, online status, theme
-  lib/                 AI client, PDF export, PIN hashing, IDs, math stickers
+  lib/                 AI client, cloud sync, PDF export, PIN hashing, IDs,
+                       math stickers, speech
   types.ts             Shared domain types (questions, strokes, sessions, …)
 api/
+  sync.ts                 Vercel Blob cloud backup endpoint
   ai/similar-question.ts  Vercel serverless function (production AI route)
 ```
 

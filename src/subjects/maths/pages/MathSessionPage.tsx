@@ -18,13 +18,13 @@ import {
   X,
   XCircle,
 } from 'lucide-react';
-import { ConfirmDialog } from '../components/ConfirmDialog';
+import { ConfirmDialog } from '../../../components/ConfirmDialog';
 import { QuestionVisualView } from '../components/QuestionVisual';
-import { RoughScratchPad } from '../components/RoughScratchPad';
-import { fetchSimilarAiQuestion } from '../lib/aiSimilar';
-import { newId } from '../lib/ids';
-import { buildImoExamPaper, getQuestionHint, IMO_SECTION_META } from '../math/imoGrade3';
-import { getSettings, getUnresolvedMistakes, saveMathSession } from '../db/store';
+import { RoughScratchPad } from '../../../components/RoughScratchPad';
+import { fetchSimilarAiQuestion } from '../../../lib/aiSimilar';
+import { newId } from '../../../lib/ids';
+import { buildImoExamPaper, getQuestionHint, IMO_SECTION_META } from '../data/imoGrade3';
+import { getSettings, getUnresolvedMistakes, saveMathSession } from '../../../db/store';
 import type {
   ExamAnswerRecord,
   ImoGrade,
@@ -32,7 +32,7 @@ import type {
   ImoSectionId,
   MathSession,
   Stroke,
-} from '../types';
+} from '../../../types';
 
 const OPTION_LETTERS = ['A', 'B', 'C', 'D'] as const;
 

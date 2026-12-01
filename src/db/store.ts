@@ -9,7 +9,7 @@ import type {
   RecentItem,
   RoughWorkPage,
 } from '../types';
-import { IMO_GRADE_3_BANK } from '../math/imoGrade3';
+import { IMO_GRADE_3_BANK } from '../subjects/maths/data/imoGrade3';
 import { getDb } from './database';
 
 export async function getLearner(): Promise<LearnerProfile | undefined> {

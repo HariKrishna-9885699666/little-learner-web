@@ -22,11 +22,18 @@
   },
   "dependencies": {
     "@vercel/blob": "^2.9.0",
+    "dexie": "^4.4.7",
     "idb": "^8.0.4",
+    "katex": "^0.19.1",
     "lucide-react": "^1.80.0",
+    "pdfjs-dist": "^6.5.438",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
+    "react-markdown": "^10.1.0",
     "react-router-dom": "^7.18.7",
+    "rehype-katex": "^7.0.1",
+    "remark-gfm": "^4.0.1",
+    "remark-math": "^6.0.0",
     "vite-plugin-pwa": "^2.0.0",
     "workbox-window": "^7.4.1"
   },
@@ -38,5 +45,11 @@
     "oxlint": "^1.90.0",
     "typescript": "~7.0.2",
     "vite": "^8.3.6"
+  },
+  "overrides": {
+    "katex": "$katex",
+    "zod": ">=4.6.6",
+    "glob": ">=13.0.8",
+    "minimatch": ">=11.0.1"
   }
 }

@@ -13,10 +13,10 @@ import {
   XCircle,
 } from 'lucide-react';
 import { QuestionVisualView } from '../components/QuestionVisual';
-import { getDb } from '../db/database';
-import { downloadExamSummaryPdf } from '../lib/exportPdf';
-import { IMO_SECTION_META } from '../math/imoGrade3';
-import type { MathSession } from '../types';
+import { getDb } from '../../../db/database';
+import { downloadExamSummaryPdf } from '../../../lib/exportPdf';
+import { IMO_SECTION_META } from '../data/imoGrade3';
+import type { MathSession } from '../../../types';
 
 const OPTION_LETTERS = ['A', 'B', 'C', 'D'] as const;
 

@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowLeft, ArrowRight, CalendarCheck, Lock } from 'lucide-react';
-import { getLearner } from '../db/store';
-import type { ImoGrade } from '../types';
+import { getLearner } from '../../../db/store';
+import type { ImoGrade } from '../../../types';
 
 export function SpellBeeMonthsPage() {
   const [activeGrade, setActiveGrade] = useState<ImoGrade>(3);

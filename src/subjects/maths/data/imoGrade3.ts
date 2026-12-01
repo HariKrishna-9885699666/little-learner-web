@@ -1,4 +1,4 @@
-import type { ImoCoreSection, ImoGrade, ImoQuestion, ImoSectionId } from '../types';
+import type { ImoCoreSection, ImoGrade, ImoQuestion, ImoSectionId } from '../../../types';
 
 export interface ImoSectionMeta {
   id: ImoSectionId;

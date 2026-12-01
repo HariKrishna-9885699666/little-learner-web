@@ -1,13 +1,14 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { ArrowLeft, CalendarCheck, CheckCircle2, Lock, RotateCcw } from 'lucide-react';
-import { getLearner } from '../db/store';
+import { ArrowLeft, CalendarCheck, CheckCircle2, Lock, RotateCcw, Volume2 } from 'lucide-react';
+import { getLearner } from '../../../db/store';
 import {
   buildCrosswordGrid,
   getSpellBeeSet,
   SPELL_BEE_TOTAL_MARKS,
-} from '../english/spellBeeNov2026';
-import type { ImoGrade } from '../types';
+} from '../data/spellBeeNov2026';
+import { isSpeechSupported, speakText, stopSpeech } from '../../../lib/speech';
+import type { ImoGrade } from '../../../types';
 
 function normalize(value: string): string {
   return value.trim().toLowerCase().replace(/\s+/g, '');
@@ -17,11 +18,13 @@ export function SpellBeeSessionPage() {
   const { set: setParam } = useParams<{ set: string }>();
   const paper = getSpellBeeSet(setParam);
   const [activeGrade, setActiveGrade] = useState<ImoGrade>(3);
+  const canSpeak = isSpeechSupported();
 
   useEffect(() => {
     void getLearner().then((l) => {
       if (l?.grade) setActiveGrade(l.grade);
     });
+    return () => stopSpeech();
   }, []);
 
   const [textVals, setTextVals] = useState<Record<string, string>>({});
@@ -174,6 +177,17 @@ export function SpellBeeSessionPage() {
             {paper.unscramble.map((it, i) => (
               <div key={i} className="spell-row">
                 <span className="spell-row__num">{i + 1}.</span>
+                {canSpeak ? (
+                  <button
+                    type="button"
+                    className="spell-speak-btn"
+                    onClick={() => speakText(it.answer)}
+                    aria-label={`Listen to word ${i + 1}`}
+                    title="Hear word aloud"
+                  >
+                    <Volume2 size={16} aria-hidden="true" />
+                  </button>
+                ) : null}
                 <span className="spell-scramble">{it.scrambled}</span>
                 <input
                   type="text"
@@ -198,6 +212,17 @@ export function SpellBeeSessionPage() {
             {paper.blanks.map((it, i) => (
               <div key={i} className="spell-row">
                 <span className="spell-row__num">{i + 1}.</span>
+                {canSpeak ? (
+                  <button
+                    type="button"
+                    className="spell-speak-btn"
+                    onClick={() => speakText(it.answer)}
+                    aria-label={`Listen to word ${i + 1}`}
+                    title="Hear word aloud"
+                  >
+                    <Volume2 size={16} aria-hidden="true" />
+                  </button>
+                ) : null}
                 <span className="spell-pattern">{it.pattern}</span>
                 <input
                   type="text"
@@ -219,21 +244,35 @@ export function SpellBeeSessionPage() {
             <div className="spell-task__marks">[10 Marks]</div>
           </div>
           <div className="spell-mcq">
-            {paper.mcq.map((it, i) => (
-              <div key={i} className="spell-mcq-item">
-                <span className="spell-mcq-item__num">{i + 1}.</span>
-                {it.options.map((opt) => (
-                  <button
-                    key={opt.letter}
-                    type="button"
-                    className={optClass(i, opt.letter)}
-                    onClick={() => setMcq(i, opt.letter)}
-                  >
-                    {opt.letter}) {opt.text}
-                  </button>
-                ))}
-              </div>
-            ))}
+            {paper.mcq.map((it, i) => {
+              const spokenWord = it.options.find((o) => o.letter === it.correct)?.text ?? '';
+              return (
+                <div key={i} className="spell-mcq-item">
+                  <span className="spell-mcq-item__num">{i + 1}.</span>
+                  {canSpeak && spokenWord ? (
+                    <button
+                      type="button"
+                      className="spell-speak-btn"
+                      onClick={() => speakText(spokenWord)}
+                      aria-label={`Listen to spelling word ${i + 1}`}
+                      title="Hear word aloud"
+                    >
+                      <Volume2 size={16} aria-hidden="true" />
+                    </button>
+                  ) : null}
+                  {it.options.map((opt) => (
+                    <button
+                      key={opt.letter}
+                      type="button"
+                      className={optClass(i, opt.letter)}
+                      onClick={() => setMcq(i, opt.letter)}
+                    >
+                      {opt.letter}) {opt.text}
+                    </button>
+                  ))}
+                </div>
+              );
+            })}
           </div>
         </section>
 
@@ -248,6 +287,17 @@ export function SpellBeeSessionPage() {
             {paper.synonyms.map((it, i) => (
               <div key={i} className="spell-row">
                 <span className="spell-row__num">{i + 1}.</span>
+                {canSpeak ? (
+                  <button
+                    type="button"
+                    className="spell-speak-btn"
+                    onClick={() => speakText(it.prompt)}
+                    aria-label={`Listen to prompt ${i + 1}`}
+                    title="Hear clue word aloud"
+                  >
+                    <Volume2 size={16} aria-hidden="true" />
+                  </button>
+                ) : null}
                 <span className="spell-prompt">{it.prompt}</span>
                 <input
                   type="text"
@@ -305,7 +355,18 @@ export function SpellBeeSessionPage() {
               <h4>Across</h4>
               <ul className="spell-clue-list">
                 {acrossClues.map((p, i) => (
-                  <li key={`a-${i}`}>
+                  <li key={`a-${i}`} className="spell-clue-row">
+                    {canSpeak ? (
+                      <button
+                        type="button"
+                        className="spell-speak-btn spell-speak-btn--sm"
+                        onClick={() => speakText(p.clue)}
+                        aria-label={`Listen to across clue ${p.num}`}
+                        title="Hear clue aloud"
+                      >
+                        <Volume2 size={14} aria-hidden="true" />
+                      </button>
+                    ) : null}
                     <span>{p.num}.</span> {p.clue} ({p.word.length})
                   </li>
                 ))}
@@ -315,7 +376,18 @@ export function SpellBeeSessionPage() {
               <h4>Down</h4>
               <ul className="spell-clue-list">
                 {downClues.map((p, i) => (
-                  <li key={`d-${i}`}>
+                  <li key={`d-${i}`} className="spell-clue-row">
+                    {canSpeak ? (
+                      <button
+                        type="button"
+                        className="spell-speak-btn spell-speak-btn--sm"
+                        onClick={() => speakText(p.clue)}
+                        aria-label={`Listen to down clue ${p.num}`}
+                        title="Hear clue aloud"
+                      >
+                        <Volume2 size={14} aria-hidden="true" />
+                      </button>
+                    ) : null}
                     <span>{p.num}.</span> {p.clue} ({p.word.length})
                   </li>
                 ))}

@@ -7,6 +7,12 @@ import type {
   NotePage,
   RoughWorkPage,
 } from '../types';
+import {
+  clearLessonDbData,
+  exportLessonDbData,
+  importLessonDbData,
+  type LessonDbExportPayload,
+} from './lessonDb';
 
 const DB_NAME = 'little-learner';
 const DB_VERSION = 1;
@@ -46,13 +52,32 @@ export function getDb(): Promise<IDBPDatabase<LittleLearnerDB>> {
 
 export async function exportAllData(): Promise<string> {
   const db = await getDb();
+  const [
+    learner,
+    notebooks,
+    notePages,
+    roughWork,
+    mathSessions,
+    settings,
+    lessonDbData,
+  ] = await Promise.all([
+    db.getAll('learner'),
+    db.getAll('notebooks'),
+    db.getAll('notePages'),
+    db.getAll('roughWork'),
+    db.getAll('mathSessions'),
+    db.getAll('settings'),
+    exportLessonDbData(),
+  ]);
+
   const payload = {
-    learner: await db.getAll('learner'),
-    notebooks: await db.getAll('notebooks'),
-    notePages: await db.getAll('notePages'),
-    roughWork: await db.getAll('roughWork'),
-    mathSessions: await db.getAll('mathSessions'),
-    settings: await db.getAll('settings'),
+    learner,
+    notebooks,
+    notePages,
+    roughWork,
+    mathSessions,
+    settings,
+    lessonDb: lessonDbData,
     exportedAt: new Date().toISOString(),
     schemaVersion: DB_VERSION,
   };
@@ -75,7 +100,8 @@ export async function importAllData(rawJson: string): Promise<void> {
   ] as const;
 
   const hasKnownArray = stores.some((s) => Array.isArray(data[s]));
-  if (!hasKnownArray) {
+  const hasLessonDb = Boolean(data.lessonDb && typeof data.lessonDb === 'object');
+  if (!hasKnownArray && !hasLessonDb) {
     throw new Error('This file does not look like a Little Learner backup.');
   }
 
@@ -93,6 +119,10 @@ export async function importAllData(rawJson: string): Promise<void> {
     }
   }
   await tx.done;
+
+  if (hasLessonDb) {
+    await importLessonDbData(data.lessonDb as Partial<LessonDbExportPayload>);
+  }
 }
 
 export async function deleteAllLocalData(): Promise<void> {
@@ -108,4 +138,5 @@ export async function deleteAllLocalData(): Promise<void> {
   ] as const;
   const tx = db.transaction(stores, 'readwrite');
   await Promise.all([...stores.map((s) => tx.objectStore(s).clear()), tx.done]);
+  await clearLessonDbData();
 }
