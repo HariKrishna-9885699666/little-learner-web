@@ -411,6 +411,9 @@ export async function exportLessonDbData(): Promise<LessonDbExportPayload> {
 export async function importLessonDbData(
   payload: Partial<LessonDbExportPayload>,
 ): Promise<void> {
+  if (seedPromise) {
+    await seedPromise.catch(() => undefined);
+  }
   const subjects = Array.isArray(payload.subjects) ? payload.subjects : [];
   const lessons = Array.isArray(payload.lessons) ? payload.lessons : [];
   const pages = Array.isArray(payload.pages) ? payload.pages : [];

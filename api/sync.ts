@@ -66,7 +66,14 @@ async function fetchExistingBackup(pathname: string): Promise<CloudBackupEnvelop
   const exact = blobs.find((b) => b.pathname === pathname);
   if (!exact) return null;
 
-  const res = await fetch(exact.url, { cache: 'no-store' });
+  // Bust Vercel Blob CDN cache using the blob's uploadedAt timestamp
+  const blobUrl = new URL(exact.url);
+  const version = exact.uploadedAt
+    ? new Date(exact.uploadedAt).getTime().toString()
+    : Date.now().toString();
+  blobUrl.searchParams.set('v', version);
+
+  const res = await fetch(blobUrl.toString(), { cache: 'no-store' });
   if (!res.ok) return null;
   const parsed = (await res.json()) as Partial<CloudBackupEnvelope>;
   if (
@@ -186,6 +193,7 @@ export default async function handler(req: IncomingMessage, res: ServerResponse)
         access: 'public',
         addRandomSuffix: false,
         allowOverwrite: true,
+        cacheControlMaxAge: 60,
         contentType: 'application/json',
       });
 

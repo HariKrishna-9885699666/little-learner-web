@@ -71,11 +71,16 @@ function saveSyncConfig(cfg: CloudSyncConfig): void {
   localStorage.setItem(STORAGE_KEY, JSON.stringify(cfg));
 }
 
+function countLessonsInPayload(data: Record<string, unknown>): number {
+  const lessonDb = data.lessonDb as { lessons?: unknown } | undefined;
+  return Array.isArray(lessonDb?.lessons) ? lessonDb.lessons.length : 0;
+}
+
 /** Saves all local IndexedDB data to Vercel Blob as `backups/<username>.json`. */
 export async function saveBackupToCloud(
   rawUsername: string,
   passcode: string,
-): Promise<{ username: string; savedAt: string }> {
+): Promise<{ username: string; savedAt: string; lessonCount: number }> {
   const username = normalizeSyncUsername(rawUsername);
   if (!isValidSyncUsername(username)) {
     throw new Error('Username must be 2–32 letters or numbers (e.g. aarav or hari-3).');
@@ -87,6 +92,7 @@ export async function saveBackupToCloud(
   const passcodeHash = await hashSyncPasscode(passcode);
   const rawJson = await exportAllData();
   const data = JSON.parse(rawJson) as Record<string, unknown>;
+  const lessonCount = countLessonsInPayload(data);
   const bodyStr = JSON.stringify({ username, data });
 
   if (new TextEncoder().encode(bodyStr).length > 4 * 1024 * 1024) {
@@ -115,14 +121,14 @@ export async function saveBackupToCloud(
   }
 
   saveSyncConfig({ username, passcodeHash, lastSyncedAt: payload.savedAt });
-  return { username, savedAt: payload.savedAt };
+  return { username, savedAt: payload.savedAt, lessonCount };
 }
 
 /** Loads `backups/<username>.json` from Vercel Blob and imports it into IndexedDB. */
 export async function loadBackupFromCloud(
   rawUsername: string,
   passcode: string,
-): Promise<{ username: string; savedAt: string }> {
+): Promise<{ username: string; savedAt: string; lessonCount: number }> {
   const username = normalizeSyncUsername(rawUsername);
   if (!isValidSyncUsername(username)) {
     throw new Error('Username must be 2–32 letters or numbers.');
@@ -138,7 +144,7 @@ export async function loadBackupFromCloud(
 async function loadBackupWithHash(
   username: string,
   passcodeHash: string,
-): Promise<{ username: string; savedAt: string }> {
+): Promise<{ username: string; savedAt: string; lessonCount: number }> {
   const res = await fetch(`/api/sync?username=${encodeURIComponent(username)}`, {
     method: 'GET',
     headers: { 'x-sync-passcode': passcodeHash },
@@ -155,10 +161,11 @@ async function loadBackupWithHash(
     throw new Error(payload.error || 'Could not load backup from cloud.');
   }
 
+  const lessonCount = countLessonsInPayload(payload.data);
   await importAllData(JSON.stringify(payload.data));
   saveSyncConfig({ username, passcodeHash, lastSyncedAt: payload.savedAt });
   window.dispatchEvent(new Event('ll-learner-updated'));
-  return { username, savedAt: payload.savedAt };
+  return { username, savedAt: payload.savedAt, lessonCount };
 }
 
 /**

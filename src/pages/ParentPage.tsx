@@ -310,7 +310,9 @@ export function ParentPage() {
                 setSyncLastAt(res.savedAt);
                 setSyncStatus({
                   kind: 'ok',
-                  text: `Saved backups/${res.username}.json to cloud!`,
+                  text: `Saved backups/${res.username}.json to cloud (${res.lessonCount} ${
+                    res.lessonCount === 1 ? 'lesson' : 'lessons'
+                  } included)!`,
                 });
               } catch (err) {
                 setSyncStatus({
@@ -351,7 +353,9 @@ export function ParentPage() {
                 setSessions(allSessions.filter((s) => s.completedAt).length);
                 setSyncStatus({
                   kind: 'ok',
-                  text: `Loaded backups/${res.username}.json! Auto-sync is now linked on this device.`,
+                  text: `Loaded backups/${res.username}.json (${res.lessonCount} ${
+                    res.lessonCount === 1 ? 'lesson' : 'lessons'
+                  } restored)! Auto-sync is now linked on this device.`,
                 });
               } catch (err) {
                 setSyncStatus({
