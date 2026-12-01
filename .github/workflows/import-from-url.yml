@@ -8,9 +8,9 @@ on:
         required: true
         type: string
       commit_message:
-        description: 'Commit message'
+        description: 'Commit message (leave blank to auto-generate with AI from diff)'
         required: false
-        default: 'Update project from zip'
+        default: ''
         type: string
 
 permissions:
@@ -47,20 +47,97 @@ jobs:
             cp -R /tmp/extracted/. .
           fi
           rm -rf __MACOSX node_modules little-learner-web/node_modules little-learner-web/dist .env little-learner-web/.env
+          # Keep existing workflows intact — GITHUB_TOKEN cannot push changes to .github/workflows/*
+          git checkout HEAD -- .github/workflows 2>/dev/null || true
 
       - name: Commit and push changes
         env:
           COMMIT_MSG: ${{ inputs.commit_message }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GEMINI_MODEL: ${{ vars.GEMINI_MODEL || 'gemini-2.5-flash' }}
+          GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
           git add -A
           if git diff --cached --quiet; then
             echo "No changes to commit."
-          else
+            exit 0
+          fi
+
+          if [ -n "$COMMIT_MSG" ]; then
             git commit -m "$COMMIT_MSG"
             git push
+            exit 0
           fi
+
+          ADDED=$(git diff --cached --diff-filter=A --name-only | wc -l | tr -d ' ')
+          MODIFIED=$(git diff --cached --diff-filter=M --name-only | wc -l | tr -d ' ')
+          DELETED=$(git diff --cached --diff-filter=D --name-only | wc -l | tr -d ' ')
+          AREAS=$(git diff --cached --name-only \
+            | awk -F/ '{ if (NF >= 2) print $1"/"$2; else print $1 }' \
+            | sort -u | head -n 3 | paste -sd ', ' -)
+
+          FALLBACK_SUBJECT="Update ${AREAS} (+${ADDED} added, ${MODIFIED} modified, ${DELETED} deleted)"
+          BODY=$(git diff --cached --name-status | head -n 30)
+
+          AI_SUBJECT=$(node -e '
+            const { execSync } = require("node:child_process");
+
+            async function main() {
+              const stat = execSync("git diff --cached --stat", { encoding: "utf8" }).slice(0, 3000);
+              const diff = execSync("git diff --cached -- . \":!package-lock.json\" \":!*.json\"", { encoding: "utf8" }).slice(0, 6000);
+              const prompt =
+                "Write a concise, single-line Conventional Commit message (max 72 chars, e.g. feat(lessons): add zip export and cloud sync) summarizing these staged changes. Return ONLY the commit subject line, no quotes or markdown.\n\n" +
+                "STAT:\n" + stat + "\n\nDIFF EXCERPT:\n" + diff;
+
+              let text = "";
+              if (process.env.GEMINI_API_KEY) {
+                const model = encodeURIComponent(process.env.GEMINI_MODEL || "gemini-2.5-flash");
+                const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(process.env.GEMINI_API_KEY)}`;
+                const res = await fetch(url, {
+                  method: "POST",
+                  headers: { "Content-Type": "application/json" },
+                  body: JSON.stringify({
+                    contents: [{ parts: [{ text: prompt }] }],
+                    generationConfig: { temperature: 0.2, maxOutputTokens: 60 },
+                  }),
+                });
+                if (res.ok) {
+                  const data = await res.json();
+                  text = data?.candidates?.[0]?.content?.parts?.[0]?.text || "";
+                }
+              } else if (process.env.GROQ_API_KEY) {
+                const res = await fetch("https://api.groq.com/openai/v1/chat/completions", {
+                  method: "POST",
+                  headers: {
+                    Authorization: `Bearer ${process.env.GROQ_API_KEY}`,
+                    "Content-Type": "application/json",
+                  },
+                  body: JSON.stringify({
+                    model: "llama-3.3-70b-versatile",
+                    temperature: 0.2,
+                    max_tokens: 60,
+                    messages: [{ role: "user", content: prompt }],
+                  }),
+                });
+                if (res.ok) {
+                  const data = await res.json();
+                  text = data?.choices?.[0]?.message?.content || "";
+                }
+              }
+
+              const cleaned = text.split(/\r?\n/)[0].replace(/^["`\x27]+|["`\x27]+$/g, "").trim().slice(0, 72);
+              if (cleaned.length >= 8) process.stdout.write(cleaned);
+            }
+
+            main().catch(() => {});
+          ' || true)
+
+          SUBJECT="${AI_SUBJECT:-$FALLBACK_SUBJECT}"
+          echo "Using commit subject: $SUBJECT"
+          git commit -m "$SUBJECT" -m "$BODY"
+          git push
 
       - name: Clean up temporary files
         if: always()
