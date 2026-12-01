@@ -50,38 +50,31 @@ export function getDb(): Promise<IDBPDatabase<LittleLearnerDB>> {
   return dbPromise;
 }
 
-export async function exportAllData(): Promise<string> {
+export async function exportCoreDataOnly(): Promise<Record<string, unknown>> {
   const db = await getDb();
-  const [
-    learner,
-    notebooks,
-    notePages,
-    roughWork,
-    mathSessions,
-    settings,
-    lessonDbData,
-  ] = await Promise.all([
+  const [learner, notebooks, notePages, roughWork, mathSessions, settings] = await Promise.all([
     db.getAll('learner'),
     db.getAll('notebooks'),
     db.getAll('notePages'),
     db.getAll('roughWork'),
     db.getAll('mathSessions'),
     db.getAll('settings'),
-    exportLessonDbData(),
   ]);
-
-  const payload = {
+  return {
     learner,
     notebooks,
     notePages,
     roughWork,
     mathSessions,
     settings,
-    lessonDb: lessonDbData,
     exportedAt: new Date().toISOString(),
     schemaVersion: DB_VERSION,
   };
-  return JSON.stringify(payload, null, 2);
+}
+
+export async function exportAllData(): Promise<string> {
+  const [core, lessonDbData] = await Promise.all([exportCoreDataOnly(), exportLessonDbData()]);
+  return JSON.stringify({ ...core, lessonDb: lessonDbData }, null, 2);
 }
 
 export async function importAllData(rawJson: string): Promise<void> {

@@ -402,24 +402,31 @@ export function ParentPage() {
           <div
             style={{
               marginTop: '0.35rem',
-              padding: '0.85rem 1rem',
+              padding: '0.9rem 1rem',
               borderRadius: 'var(--radius-md)',
               background: 'var(--surface-subtle)',
               border: '1px solid var(--border)',
               display: 'flex',
               flexDirection: 'column',
-              gap: '0.5rem',
+              gap: '0.55rem',
               fontSize: '0.86rem',
             }}
           >
             <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', gap: '0.5rem' }}>
               <span>
-                <strong>{syncSummary.action === 'save' ? 'File saved:' : 'File loaded:'}</strong>{' '}
-                <code>{syncSummary.pathname}</code>
+                <strong>
+                  {syncSummary.action === 'save' ? 'Cloud files synced:' : 'Cloud files loaded:'}
+                </strong>{' '}
+                {syncSummary.files.length} {syncSummary.files.length === 1 ? 'file' : 'files'}
+                {syncSummary.skippedFiles > 0
+                  ? ` (${syncSummary.skippedFiles} unchanged image${syncSummary.skippedFiles === 1 ? '' : 's'} skipped)`
+                  : ''}
               </span>
               <span>
-                <strong>Total dump size:</strong> {formatBytes(syncSummary.sizeBytes)}{' '}
-                <span className="muted">/ 4 MB max</span>
+                <strong>Total dump size:</strong> {formatBytes(syncSummary.sizeBytes)}
+                {syncSummary.action === 'save' && syncSummary.uploadedBytes < syncSummary.sizeBytes
+                  ? ` (${formatBytes(syncSummary.uploadedBytes)} uploaded)`
+                  : ''}
               </span>
             </div>
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.4rem' }}>
@@ -442,6 +449,42 @@ export function ParentPage() {
                 {syncSummary.counts.mathSessions} IMO {syncSummary.counts.mathSessions === 1 ? 'Exam' : 'Exams'}
               </span>
             </div>
+            <details style={{ marginTop: '0.15rem' }}>
+              <summary style={{ cursor: 'pointer', fontWeight: 700, color: 'var(--primary)' }}>
+                View synced files ({syncSummary.files.length})
+              </summary>
+              <ul
+                style={{
+                  listStyle: 'none',
+                  margin: '0.45rem 0 0',
+                  padding: 0,
+                  display: 'flex',
+                  flexDirection: 'column',
+                  gap: '0.25rem',
+                  maxHeight: 200,
+                  overflowY: 'auto',
+                  fontSize: '0.78rem',
+                }}
+              >
+                {syncSummary.files.map((f) => (
+                  <li
+                    key={f.pathname}
+                    style={{
+                      display: 'flex',
+                      justifyContent: 'space-between',
+                      gap: '0.6rem',
+                      padding: '0.2rem 0',
+                      borderBottom: '1px dashed var(--border)',
+                    }}
+                  >
+                    <code style={{ wordBreak: 'break-all' }}>{f.pathname}</code>
+                    <span className="muted" style={{ whiteSpace: 'nowrap' }}>
+                      {formatBytes(f.sizeBytes)} · {f.status}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            </details>
           </div>
         ) : null}
       </section>

@@ -466,3 +466,94 @@ export async function clearLessonDbData(): Promise<void> {
   );
   seedPromise = null;
 }
+
+export interface StructuredLessonExport {
+  subjectSlug: string;
+  lesson: LessonRecord;
+  pages: LessonPageRecord[];
+  assets: LessonAssetRecord[];
+}
+
+export async function exportLessonsStructured(): Promise<{
+  subjects: SubjectRecord[];
+  lessons: StructuredLessonExport[];
+}> {
+  await ensureDefaultSubjects();
+  const [subjects, lessons, pages, assets] = await Promise.all([
+    lessonDb.subjects.toArray(),
+    lessonDb.lessons.toArray(),
+    lessonDb.pages.toArray(),
+    lessonDb.assets.toArray(),
+  ]);
+
+  const subjectById = new Map<number, SubjectRecord>();
+  for (const s of subjects) {
+    if (typeof s.id === 'number') subjectById.set(s.id, s);
+  }
+
+  const pagesByLesson = new Map<number, LessonPageRecord[]>();
+  for (const p of pages) {
+    const arr = pagesByLesson.get(p.lessonId) ?? [];
+    arr.push(p);
+    pagesByLesson.set(p.lessonId, arr);
+  }
+
+  const assetsByLesson = new Map<number, LessonAssetRecord[]>();
+  for (const a of assets) {
+    const arr = assetsByLesson.get(a.lessonId) ?? [];
+    arr.push(a);
+    assetsByLesson.set(a.lessonId, arr);
+  }
+
+  const structured: StructuredLessonExport[] = [];
+  for (const lesson of lessons) {
+    if (typeof lesson.id !== 'number') continue;
+    const subjectSlug = subjectById.get(lesson.subjectId)?.slug ?? 'general';
+    const lPages = (pagesByLesson.get(lesson.id) ?? []).sort((a, b) => a.pageNumber - b.pageNumber);
+    const lAssets = assetsByLesson.get(lesson.id) ?? [];
+    structured.push({ subjectSlug, lesson, pages: lPages, assets: lAssets });
+  }
+
+  return { subjects, lessons: structured };
+}
+
+export async function importLessonsStructured(params: {
+  subjects: SubjectRecord[];
+  lessons: Array<{
+    lesson: LessonRecord;
+    pages: LessonPageRecord[];
+    assets: LessonAssetRecord[];
+  }>;
+}): Promise<void> {
+  if (seedPromise) {
+    await seedPromise.catch(() => undefined);
+  }
+
+  await lessonDb.transaction(
+    'rw',
+    [lessonDb.subjects, lessonDb.lessons, lessonDb.pages, lessonDb.assets],
+    async () => {
+      await lessonDb.assets.clear();
+      await lessonDb.pages.clear();
+      await lessonDb.lessons.clear();
+      await lessonDb.subjects.clear();
+
+      if (params.subjects.length > 0) {
+        await lessonDb.subjects.bulkPut(params.subjects);
+      }
+
+      for (const item of params.lessons) {
+        await lessonDb.lessons.put(item.lesson);
+        if (item.pages.length > 0) {
+          await lessonDb.pages.bulkPut(item.pages);
+        }
+        if (item.assets.length > 0) {
+          await lessonDb.assets.bulkPut(item.assets);
+        }
+      }
+    },
+  );
+
+  seedPromise = null;
+  await ensureDefaultSubjects();
+}
