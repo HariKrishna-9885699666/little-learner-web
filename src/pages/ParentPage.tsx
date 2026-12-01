@@ -29,6 +29,7 @@ import {
   loadBackupFromCloud,
   normalizeSyncUsername,
   saveBackupToCloud,
+  type CloudSyncSummary,
 } from '../lib/cloudSync';
 import { hashPin } from '../lib/pin';
 import type { AppSettings, ImoGrade, LearnerProfile } from '../types';
@@ -54,7 +55,14 @@ export function ParentPage() {
   );
   const [syncBusy, setSyncBusy] = useState<'save' | 'load' | null>(null);
   const [syncStatus, setSyncStatus] = useState<{ kind: 'ok' | 'err'; text: string } | null>(null);
+  const [syncSummary, setSyncSummary] = useState<CloudSyncSummary | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
+
+  const formatBytes = (bytes: number): string => {
+    if (bytes < 1024) return `${bytes} B`;
+    if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+    return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
+  };
 
   useEffect(() => {
     void ensureBootstrap();
@@ -308,11 +316,10 @@ export function ParentPage() {
                 const res = await saveBackupToCloud(syncUsername, syncPasscode);
                 setSyncUsername(res.username);
                 setSyncLastAt(res.savedAt);
+                setSyncSummary(res);
                 setSyncStatus({
                   kind: 'ok',
-                  text: `Saved backups/${res.username}.json to cloud (${res.lessonCount} ${
-                    res.lessonCount === 1 ? 'lesson' : 'lessons'
-                  } included)!`,
+                  text: `Saved ${res.pathname} (${formatBytes(res.sizeBytes)}) to cloud!`,
                 });
               } catch (err) {
                 setSyncStatus({
@@ -343,6 +350,7 @@ export function ParentPage() {
                 const res = await loadBackupFromCloud(syncUsername, syncPasscode);
                 setSyncUsername(res.username);
                 setSyncLastAt(res.savedAt);
+                setSyncSummary(res);
                 const [nextSettings, nextLearner, allSessions] = await Promise.all([
                   getSettings(),
                   getLearner(),
@@ -353,9 +361,7 @@ export function ParentPage() {
                 setSessions(allSessions.filter((s) => s.completedAt).length);
                 setSyncStatus({
                   kind: 'ok',
-                  text: `Loaded backups/${res.username}.json (${res.lessonCount} ${
-                    res.lessonCount === 1 ? 'lesson' : 'lessons'
-                  } restored)! Auto-sync is now linked on this device.`,
+                  text: `Loaded ${res.pathname} (${formatBytes(res.sizeBytes)})! Auto-sync is now linked on this device.`,
                 });
               } catch (err) {
                 setSyncStatus({
@@ -390,6 +396,53 @@ export function ParentPage() {
           >
             {syncStatus.text}
           </p>
+        ) : null}
+
+        {syncSummary ? (
+          <div
+            style={{
+              marginTop: '0.35rem',
+              padding: '0.85rem 1rem',
+              borderRadius: 'var(--radius-md)',
+              background: 'var(--surface-subtle)',
+              border: '1px solid var(--border)',
+              display: 'flex',
+              flexDirection: 'column',
+              gap: '0.5rem',
+              fontSize: '0.86rem',
+            }}
+          >
+            <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', gap: '0.5rem' }}>
+              <span>
+                <strong>{syncSummary.action === 'save' ? 'File saved:' : 'File loaded:'}</strong>{' '}
+                <code>{syncSummary.pathname}</code>
+              </span>
+              <span>
+                <strong>Total dump size:</strong> {formatBytes(syncSummary.sizeBytes)}{' '}
+                <span className="muted">/ 4 MB max</span>
+              </span>
+            </div>
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.4rem' }}>
+              <span className="lesson-lang-badge">
+                {syncSummary.counts.lessons} {syncSummary.counts.lessons === 1 ? 'Lesson' : 'Lessons'}
+              </span>
+              <span className="lesson-lang-badge">
+                {syncSummary.counts.lessonPages} Lesson {syncSummary.counts.lessonPages === 1 ? 'Page' : 'Pages'}
+              </span>
+              <span className="lesson-lang-badge">
+                {syncSummary.counts.lessonAssets} {syncSummary.counts.lessonAssets === 1 ? 'Diagram Image' : 'Diagram Images'}
+              </span>
+              <span className="lesson-lang-badge">
+                {syncSummary.counts.notebooks} {syncSummary.counts.notebooks === 1 ? 'Notebook' : 'Notebooks'} ({syncSummary.counts.notePages} pages)
+              </span>
+              <span className="lesson-lang-badge">
+                {syncSummary.counts.roughWork} Rough Work
+              </span>
+              <span className="lesson-lang-badge">
+                {syncSummary.counts.mathSessions} IMO {syncSummary.counts.mathSessions === 1 ? 'Exam' : 'Exams'}
+              </span>
+            </div>
+          </div>
         ) : null}
       </section>
       ) : null}

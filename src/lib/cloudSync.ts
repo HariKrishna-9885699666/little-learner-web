@@ -71,16 +71,46 @@ function saveSyncConfig(cfg: CloudSyncConfig): void {
   localStorage.setItem(STORAGE_KEY, JSON.stringify(cfg));
 }
 
-function countLessonsInPayload(data: Record<string, unknown>): number {
-  const lessonDb = data.lessonDb as { lessons?: unknown } | undefined;
-  return Array.isArray(lessonDb?.lessons) ? lessonDb.lessons.length : 0;
+export interface CloudSyncCounts {
+  notebooks: number;
+  notePages: number;
+  roughWork: number;
+  mathSessions: number;
+  lessons: number;
+  lessonPages: number;
+  lessonAssets: number;
+}
+
+export interface CloudSyncSummary {
+  action: 'save' | 'load';
+  username: string;
+  pathname: string;
+  savedAt: string;
+  sizeBytes: number;
+  counts: CloudSyncCounts;
+}
+
+function summarizePayload(data: Record<string, unknown>): CloudSyncCounts {
+  const arrLen = (v: unknown) => (Array.isArray(v) ? v.length : 0);
+  const lessonDb = data.lessonDb as
+    | { lessons?: unknown; pages?: unknown; assets?: unknown }
+    | undefined;
+  return {
+    notebooks: arrLen(data.notebooks),
+    notePages: arrLen(data.notePages),
+    roughWork: arrLen(data.roughWork),
+    mathSessions: arrLen(data.mathSessions),
+    lessons: arrLen(lessonDb?.lessons),
+    lessonPages: arrLen(lessonDb?.pages),
+    lessonAssets: arrLen(lessonDb?.assets),
+  };
 }
 
 /** Saves all local IndexedDB data to Vercel Blob as `backups/<username>.json`. */
 export async function saveBackupToCloud(
   rawUsername: string,
   passcode: string,
-): Promise<{ username: string; savedAt: string; lessonCount: number }> {
+): Promise<CloudSyncSummary> {
   const username = normalizeSyncUsername(rawUsername);
   if (!isValidSyncUsername(username)) {
     throw new Error('Username must be 2–32 letters or numbers (e.g. aarav or hari-3).');
@@ -92,10 +122,11 @@ export async function saveBackupToCloud(
   const passcodeHash = await hashSyncPasscode(passcode);
   const rawJson = await exportAllData();
   const data = JSON.parse(rawJson) as Record<string, unknown>;
-  const lessonCount = countLessonsInPayload(data);
+  const counts = summarizePayload(data);
   const bodyStr = JSON.stringify({ username, data });
+  const sizeBytes = new TextEncoder().encode(bodyStr).length;
 
-  if (new TextEncoder().encode(bodyStr).length > 4 * 1024 * 1024) {
+  if (sizeBytes > 4 * 1024 * 1024) {
     throw new Error(
       'Combined backup exceeds the 4 MB cloud sync limit (due to lesson images). Use "Export my data" for full local JSON backup or export individual lessons as ZIP.',
     );
@@ -114,6 +145,7 @@ export async function saveBackupToCloud(
     error?: string;
     savedAt?: string;
     username?: string;
+    pathname?: string;
   };
 
   if (!res.ok || !payload.savedAt) {
@@ -121,14 +153,21 @@ export async function saveBackupToCloud(
   }
 
   saveSyncConfig({ username, passcodeHash, lastSyncedAt: payload.savedAt });
-  return { username, savedAt: payload.savedAt, lessonCount };
+  return {
+    action: 'save',
+    username,
+    pathname: payload.pathname || `backups/${username}.json`,
+    savedAt: payload.savedAt,
+    sizeBytes,
+    counts,
+  };
 }
 
 /** Loads `backups/<username>.json` from Vercel Blob and imports it into IndexedDB. */
 export async function loadBackupFromCloud(
   rawUsername: string,
   passcode: string,
-): Promise<{ username: string; savedAt: string; lessonCount: number }> {
+): Promise<CloudSyncSummary> {
   const username = normalizeSyncUsername(rawUsername);
   if (!isValidSyncUsername(username)) {
     throw new Error('Username must be 2–32 letters or numbers.');
@@ -144,7 +183,7 @@ export async function loadBackupFromCloud(
 async function loadBackupWithHash(
   username: string,
   passcodeHash: string,
-): Promise<{ username: string; savedAt: string; lessonCount: number }> {
+): Promise<CloudSyncSummary> {
   const res = await fetch(`/api/sync?username=${encodeURIComponent(username)}`, {
     method: 'GET',
     headers: { 'x-sync-passcode': passcodeHash },
@@ -161,11 +200,20 @@ async function loadBackupWithHash(
     throw new Error(payload.error || 'Could not load backup from cloud.');
   }
 
-  const lessonCount = countLessonsInPayload(payload.data);
-  await importAllData(JSON.stringify(payload.data));
+  const counts = summarizePayload(payload.data);
+  const serialized = JSON.stringify(payload.data);
+  const sizeBytes = new TextEncoder().encode(serialized).length;
+  await importAllData(serialized);
   saveSyncConfig({ username, passcodeHash, lastSyncedAt: payload.savedAt });
   window.dispatchEvent(new Event('ll-learner-updated'));
-  return { username, savedAt: payload.savedAt, lessonCount };
+  return {
+    action: 'load',
+    username,
+    pathname: `backups/${username}.json`,
+    savedAt: payload.savedAt,
+    sizeBytes,
+    counts,
+  };
 }
 
 /**
